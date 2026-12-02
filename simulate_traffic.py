@@ -15,7 +15,6 @@ from data import FEATURES, make_data
 
 
 URL = os.getenv('ML_URL', 'http://localhost:8000') + '/predict'
-API_KEY = os.getenv('API_KEY', 'dev-key')
 
 
 
@@ -39,7 +38,7 @@ def main():
         req = urllib.request.Request(
             URL,
             data=json.dumps(body).encode(),
-            headers={'Content-Type': 'application/json', 'X-API-Key': API_KEY},
+            headers={'Content-Type': 'application/json'},
         )
         try:
             with urllib.request.urlopen(req) as res:

@@ -9,7 +9,6 @@ from data import make_data
 
 
 BASE = os.getenv('ML_URL', 'http://localhost:8000')
-API_KEY = os.getenv('API_KEY', 'dev-key')
 
 
 
@@ -18,7 +17,7 @@ def post(path, body):
     req = urllib.request.Request(
         BASE + path,
         data=json.dumps(body).encode(),
-        headers={'Content-Type': 'application/json', 'X-API-Key': API_KEY},
+        headers={'Content-Type': 'application/json'},
     )
     with urllib.request.urlopen(req) as res:
         return json.loads(res.read())

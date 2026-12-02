@@ -19,7 +19,6 @@ from main import MODELS_DIR, app
 GOOD = {'cgpa': 8.2, 'internships': 2, 'projects': 4, 'coding_score': 75}
 STRONG = {'cgpa': 9.5, 'internships': 3, 'projects': 6, 'coding_score': 90}
 WEAK = {'cgpa': 5.0, 'internships': 0, 'projects': 0, 'coding_score': 20}
-API_HEADERS = {'X-API-Key': 'dev-key'}
 
 
 
@@ -51,7 +50,7 @@ def test_model_info(client):
 
 
 def test_predict_returns_valid_probability(client):
-    res = client.post('/predict', json=GOOD, headers=API_HEADERS)
+    res = client.post('/predict', json=GOOD)
     assert res.status_code == 200
     body = res.json()
     assert 0 <= body['placed_probability'] <= 1
@@ -63,37 +62,32 @@ def test_predict_returns_valid_probability(client):
 
 # ---- Validation ----
 def test_cgpa_above_10_is_rejected(client):
-    assert client.post('/predict', json={**GOOD, 'cgpa': 15}, headers=API_HEADERS).status_code == 422
+    assert client.post('/predict', json={**GOOD, 'cgpa': 15}).status_code == 422
 
 
 def test_coding_score_above_100_is_rejected(client):
-    assert client.post('/predict', json={**GOOD, 'coding_score': 101}, headers=API_HEADERS).status_code == 422
-
-
-def test_predict_requires_api_key(client):
-    assert client.post('/predict', json=GOOD).status_code == 401
-    assert client.post('/predict', json=GOOD, headers={'X-API-Key': 'wrong'}).status_code == 401
+    assert client.post('/predict', json={**GOOD, 'coding_score': 101}).status_code == 422
 
 
 
 
 def test_missing_field_is_rejected(client):
     bad = {k: v for k, v in GOOD.items() if k != 'projects'}
-    assert client.post('/predict', json=bad, headers=API_HEADERS).status_code == 422
+    assert client.post('/predict', json=bad).status_code == 422
 
 
 
 
 def test_text_instead_of_number_is_rejected(client):
-    assert client.post('/predict', json={**GOOD, 'cgpa': 'high'}, headers=API_HEADERS).status_code == 422
+    assert client.post('/predict', json={**GOOD, 'cgpa': 'high'}).status_code == 422
 
 
 
 
 # ---- Behaviour (sanity) test ----
 def test_strong_student_beats_weak_student(client):
-    strong = client.post('/predict', json=STRONG, headers=API_HEADERS).json()
-    weak = client.post('/predict', json=WEAK, headers=API_HEADERS).json()
+    strong = client.post('/predict', json=STRONG).json()
+    weak = client.post('/predict', json=WEAK).json()
     assert strong['placed_probability'] > weak['placed_probability']
 
 
@@ -105,7 +99,7 @@ def test_batch_matches_single_predictions(client):
     assert res.status_code == 200
     body = res.json()
     assert body['count'] == 2
-    single = client.post('/predict', json=STRONG, headers=API_HEADERS).json()
+    single = client.post('/predict', json=STRONG).json()
     assert body['predictions'][0]['placed_probability'] == single['placed_probability']
 
 
@@ -120,7 +114,7 @@ def test_empty_batch_is_rejected(client):
 # ---- Logging ----
 def test_prediction_is_logged(client):
     before = len(TEST_LOG.read_text().splitlines()) if TEST_LOG.exists() else 0
-    client.post('/predict', json=GOOD, headers=API_HEADERS)
+    client.post('/predict', json=GOOD)
     lines = TEST_LOG.read_text().splitlines()
     assert len(lines) == before + 1
     record = json.loads(lines[-1])

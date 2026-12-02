@@ -1,7 +1,6 @@
 """CampusConnect Placement Predictor: a FastAPI service that serves a saved ML model."""
 import json
 import os
-import secrets
 import threading
 import time
 from contextlib import asynccontextmanager
@@ -10,7 +9,7 @@ from pathlib import Path
 
 
 import joblib
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -25,12 +24,6 @@ SHADOW_VERSION = os.getenv('SHADOW_VERSION', '')     # optional: model that is o
 LOG_FILE = Path(os.getenv('PREDICTION_LOG', 'predictions.jsonl'))
 DEFAULT_ORIGINS = 'http://localhost:5173,http://localhost:8080'
 CORS_ORIGINS = [o.strip() for o in os.getenv('CORS_ORIGINS', DEFAULT_ORIGINS).split(',')]
-API_KEY = os.getenv('API_KEY', 'dev-key')
-
-
-def require_api_key(x_api_key: str = Header(default='')):
-    if not secrets.compare_digest(x_api_key, API_KEY):
-        raise HTTPException(status_code=401, detail='Invalid or missing API key')
 
 
 state = {}                      # holds the loaded models
@@ -191,7 +184,7 @@ def model_info():
 
 # Plain "def", not "async def": model.predict is CPU-heavy, and FastAPI runs a
 # normal def endpoint in a worker thread, so one slow prediction cannot freeze the server.
-@app.post('/predict', response_model=Prediction, dependencies=[Depends(require_api_key)])
+@app.post('/predict', response_model=Prediction)
 def predict(student: StudentFeatures):
     rows = [to_row(student)]
     probs, shadow_probs, latency_ms = score(rows)
